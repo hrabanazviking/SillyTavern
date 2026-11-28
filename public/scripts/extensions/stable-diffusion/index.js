@@ -77,6 +77,7 @@ const sources = {
     sdcpp: 'sdcpp',
     novel: 'novel',
     vlad: 'vlad',
+    sdnext: 'sdnext',
     openai: 'openai',
     aimlapi: 'aimlapi',
     comfy: 'comfy',
@@ -294,6 +295,10 @@ const defaultSettings = {
     vlad_url: 'http://localhost:7860',
     vlad_auth: '',
 
+    // SDNext settings (RFST-026: first-class named source; `vlad` stays as its legacy alias)
+    sdnext_url: 'http://localhost:7860',
+    sdnext_auth: '',
+
     drawthings_url: 'http://localhost:7860',
     drawthings_auth: '',
 
@@ -439,6 +444,8 @@ function getSdRequestBody() {
     switch (extension_settings.sd.source) {
         case sources.vlad:
             return { url: extension_settings.sd.vlad_url, auth: extension_settings.sd.vlad_auth };
+        case sources.sdnext:
+            return { url: extension_settings.sd.sdnext_url, auth: extension_settings.sd.sdnext_auth };
         case sources.auto:
             return { url: extension_settings.sd.auto_url, auth: extension_settings.sd.auto_auth };
         case sources.drawthings:
@@ -532,6 +539,8 @@ async function loadSettings() {
     $('#sd_sdcpp_url').val(extension_settings.sd.sdcpp_url);
     $('#sd_vlad_url').val(extension_settings.sd.vlad_url);
     $('#sd_vlad_auth').val(extension_settings.sd.vlad_auth);
+    $('#sd_sdnext_url').val(extension_settings.sd.sdnext_url);
+    $('#sd_sdnext_auth').val(extension_settings.sd.sdnext_auth);
     $('#sd_drawthings_url').val(extension_settings.sd.drawthings_url);
     $('#sd_drawthings_auth').val(extension_settings.sd.drawthings_auth);
     $('#sd_interactive_mode').prop('checked', extension_settings.sd.interactive_mode);
@@ -1269,6 +1278,16 @@ function onVladAuthInput() {
     saveSettingsDebounced();
 }
 
+function onSdNextUrlInput() {
+    extension_settings.sd.sdnext_url = $('#sd_sdnext_url').val();
+    saveSettingsDebounced();
+}
+
+function onSdNextAuthInput() {
+    extension_settings.sd.sdnext_auth = $('#sd_sdnext_auth').val();
+    saveSettingsDebounced();
+}
+
 function onDrawthingsUrlInput() {
     extension_settings.sd.drawthings_url = $('#sd_drawthings_url').val();
     saveSettingsDebounced();
@@ -1413,6 +1432,26 @@ async function validateDrawthingsUrl() {
     }
 }
 
+async function validateSdNextUrl() {
+    try {
+        if (!extension_settings.sd.sdnext_url) {
+            throw new Error('URL is not set.');
+        }
+        const result = await fetch('/api/sd/sdnext/ping', {
+            method: 'POST',
+            headers: getRequestHeaders(),
+            body: JSON.stringify(getSdRequestBody()),
+        });
+        if (!result.ok) {
+            throw new Error('SDNext returned an error.');
+        }
+        await loadSettingOptions();
+        toastr.success('SDNext API connected.');
+    } catch (error) {
+        toastr.error(`Could not validate SDNext API: ${error.message}`);
+    }
+}
+
 async function validateVladUrl() {
     try {
         if (!extension_settings.sd.vlad_url) {
@@ -1500,6 +1539,7 @@ async function onModelChange() {
     const updateRemoteModelSources = [
         sources.auto,
         sources.vlad,
+        sources.sdnext,
         sources.extras,
     ];
 
@@ -1511,7 +1551,7 @@ async function onModelChange() {
     if (extension_settings.sd.source === sources.extras) {
         await updateExtrasRemoteModel();
     }
-    if (extension_settings.sd.source === sources.auto || extension_settings.sd.source === sources.vlad) {
+    if (extension_settings.sd.source === sources.auto || extension_settings.sd.source === sources.vlad || extension_settings.sd.source === sources.sdnext) {
         await updateAutoRemoteModel();
     }
     toastr.success('Model successfully loaded!', 'Image Generation');
@@ -1693,6 +1733,7 @@ async function loadSamplers() {
             samplers = await loadNovelSamplers();
             break;
         case sources.vlad:
+        case sources.sdnext:
             samplers = await loadVladSamplers();
             break;
         case sources.openai:
@@ -1864,7 +1905,7 @@ async function loadDrawthingsSamplers() {
 }
 
 async function loadVladSamplers() {
-    if (!extension_settings.sd.vlad_url) {
+    if (!getSdRequestBody().url) {
         return [];
     }
 
@@ -1946,6 +1987,7 @@ async function loadModels() {
             models = await loadNovelModels();
             break;
         case sources.vlad:
+        case sources.sdnext:
             models = await loadVladModels();
             break;
         case sources.openai:
@@ -2413,7 +2455,7 @@ async function loadAimlapiModels() {
 }
 
 async function loadVladModels() {
-    if (!extension_settings.sd.vlad_url) {
+    if (!getSdRequestBody().url) {
         return [];
     }
 
@@ -2587,6 +2629,7 @@ async function loadSchedulers() {
             schedulers = loadNovelSchedulers();
             break;
         case sources.vlad:
+        case sources.sdnext:
             schedulers = ['N/A'];
             break;
         case sources.drawthings:
@@ -2710,6 +2753,7 @@ async function loadVaes() {
             vaes = ['N/A'];
             break;
         case sources.vlad:
+        case sources.sdnext:
             vaes = ['N/A'];
             break;
         case sources.drawthings:
@@ -3344,6 +3388,7 @@ async function sendGenerationRequest(generationType, prompt, additionalNegativeP
                 result = await generateHordeImage(prefixedPrompt, negativePrompt, signal);
                 break;
             case sources.vlad:
+        case sources.sdnext:
                 result = await generateAutoImage(prefixedPrompt, negativePrompt, signal);
                 break;
             case sources.drawthings:
@@ -5087,6 +5132,8 @@ function isValidState() {
             return !!extension_settings.sd.drawthings_url;
         case sources.vlad:
             return !!extension_settings.sd.vlad_url;
+        case sources.sdnext:
+            return !!extension_settings.sd.sdnext_url;
         case sources.novel:
             return secret_state[SECRET_KEYS.NOVEL];
         case sources.openai:
@@ -5832,6 +5879,9 @@ export async function init() {
     $('#sd_drawthings_url').on('input', onDrawthingsUrlInput);
     $('#sd_drawthings_auth').on('input', onDrawthingsAuthInput);
     $('#sd_vlad_validate').on('click', validateVladUrl);
+    $('#sd_sdnext_validate').on('click', validateSdNextUrl);
+    $('#sd_sdnext_url').on('input', onSdNextUrlInput);
+    $('#sd_sdnext_auth').on('input', onSdNextAuthInput);
     $('#sd_vlad_url').on('input', onVladUrlInput);
     $('#sd_vlad_auth').on('input', onVladAuthInput);
     $('#sd_hr_upscaler').on('change', onHrUpscalerChange);

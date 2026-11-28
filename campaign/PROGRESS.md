@@ -34,6 +34,7 @@ branch. Campaign home: purplelongship `~/sillytavern-forge`.
 | RFST-023 | P2 | Optional context-sensitive image suggestions | DONE 2026-11-17 (mock router/suggester suite; live image generation GATED on ComfyUI being started) |
 | RFST-024 | P2 | Multi-character voice routing refinements | DONE 2026-11-17 (mock renderer suite; live group voice render GATED on live AllTalk render / GPU headroom - RFST-006) |
 | RFST-025 | P2 | Packaging and one-click local diagnostics | DONE 2026-11-17 (mock diagnostics suite + deployment instructions; live one-click run GATED on the F15 UI host) |
+| RFST-026 | P1 | SDNext as a first-class image source | DONE 2026-11-28; LIVE-PROVEN 2026-11-28 against the real SDNext on the picture computer (env-gated suite tests/sdnext-live-proof.test.js; real JPEG returned through the new /sdnext/generate route) |
 
 ## Release gates (roadmap section 16)
 
@@ -4179,3 +4180,38 @@ branch. Campaign home: purplelongship `~/sillytavern-forge`.
 - 2026-11-28 16:41 EST keeper tick: verified local==remote 87f70f870 before tick, 0/0 after fetch, clean tree, no SillyTavern builder live, 25/25 banked, RFST-013/016/022 LIVE-PROVEN, Gate C PASSED, Gates A/B/D/E/F OPEN all GATED on F15 legs (F15 not among online devices). Hygiene scan clean (1057 tracked files, 0 model assets, 0 chat-log jsonl, 0 credentials; secret-named files are upstream stock secret-manager files only). No unbanked package; no work started. MemAvailable ~32.0 GiB, root 449G free, /tmp 33% used (heavy work uses ~/st-tmp). No service changed; Gufo, AllTalk, second brain undisturbed. Gate F not reached, keeper stays enabled.
 - 2026-11-28 16:51 EST keeper tick: verified local==remote 6c5c22e0c before tick, 0/0 after fetch, clean tree, no SillyTavern builder live, 25/25 banked, RFST-013/016/022 LIVE-PROVEN, Gate C PASSED, Gates A/B/D/E/F OPEN all GATED on F15 legs (F15 not among online devices). Hygiene scan clean (1057 tracked files, 0 model assets, 0 chat-log jsonl, 0 credentials; secret-named files are upstream stock secret-manager files only). No unbanked package; no work started. MemAvailable ~31.8 GiB, root 449G free, /tmp 33% used (heavy work uses ~/st-tmp). No service changed; Gufo, AllTalk, second brain undisturbed. Gate F not reached, keeper stays enabled.
 - 2026-11-28 17:01 EST keeper tick: verified local==remote 53f83ce44 before tick, 0/0 after fetch, clean tree, no SillyTavern builder live, 25/25 banked, RFST-013/016/022 LIVE-PROVEN, Gate C PASSED, Gates A/B/D/E/F OPEN all GATED on F15 legs (F15 not among online devices). Hygiene scan clean (1057 tracked files, 0 model assets, 0 chat-log jsonl, 0 credentials; secret-named files are upstream stock secret-manager files only; tailnet hits are generic 100.64.0.0/10 CGNAT range docs/test fixtures only). No unbanked package; no work started. MemAvailable ~31.5 GiB, root 447G free, /tmp 32% used (heavy work uses ~/st-tmp). No service changed; Gufo, AllTalk, second brain undisturbed. Gate F not reached, keeper stays enabled.
+
+- 2026-11-28: **RFST-026 DONE; LIVE-PROVEN** - SDNext is a
+  first-class, config-selectable image source alongside ComfyUI
+  (Volmarr's direction: options multiply, never replace).
+  New dependency-free core `src/media/sdnext-source-core.js`:
+  canonical source ids (sdnext / comfyui / auto; legacy browser
+  value `vlad` remains an accepted alias for sdnext), endpoint
+  resolution from configuration only (explicit > SDNEXT_URL env
+  > config.yaml `imageGeneration.sdnext.url` > localhost
+  default; no address literals in code), default-source
+  resolution (`imageGeneration.defaultSource`, shipped default
+  `sdnext` in default/config.yaml), an RFST-014-shaped registry
+  entry (`sdnext-default-txt2img`) added via
+  `registryWithSdNext` without changing the shipped registry
+  (28 entries; augmented routing picks SDNext, manual override
+  still reaches the bundled ComfyUI workflows), txt2img payload
+  building and sd-models normalization. Server: new `/sdnext`
+  sub-router in src/endpoints/stable-diffusion.js (ping /
+  models / samplers / generate over /sdapi/v1), ComfyUI routes
+  untouched. Browser: new `sdnext` source in the SD extension
+  (own URL/auth settings + settings.html panel, validate via
+  /api/sd/sdnext/ping; `vlad` source kept intact). Tests:
+  tests/sdnext-source.test.js 12/12 (core + real-HTTP mock
+  SDNext through the real router); neighbour batteries green
+  (stable-diffusion, image-registry, image-workflow-router,
+  comfyui-remote-endpoint, comfyui-idle-lifecycle: 102 passed).
+  Live proof: tests/sdnext-live-proof.test.js against the real
+  SDNext (22 models listed; RealVisXL checkpoint) returned a
+  real 256x256 JPEG, 22,273 bytes, sha256
+  d9c54481f415bf26c61d7af2a33793359a664babd9dda24a3acd522796d83d5f,
+  saved in the house proof folder (never in the repo). One bug
+  found and fixed in passing: the /sdnext endpoint resolver
+  originally called getConfigValue unguarded, which exits the
+  process when no config path is set; it now fails safe to the
+  configured/env/default endpoint.

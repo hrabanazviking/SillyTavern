@@ -394,3 +394,18 @@ gemini:
 enableServerPlugins: false
 # Attempt to automatically update server plugins on startup
 enableServerPluginsAutoUpdate: true
+
+# -- IMAGE GENERATION CONFIGURATION (RuneForgeAI fork, RFST-026) --
+# Default image source for this installation: sdnext or comfyui.
+# SDNext is the house default on the picture computer; ComfyUI
+# remains fully available as a selectable source.
+imageGeneration:
+  defaultSource: sdnext
+  sdnext:
+    # SDNext /sdapi/v1 endpoint. Leave empty to use the URL set in
+    # the Image Generation settings panel. Set it here (or via the
+    # SDNEXT_URL environment variable) for headless installs.
+    # Example: http://picture-host:7860
+    url: ''
+  comfyui:
+    url: ''

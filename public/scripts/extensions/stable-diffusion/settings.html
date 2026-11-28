@@ -58,6 +58,7 @@
                 <option value="openrouter">OpenRouter</option>
                 <option value="pollinations">Pollinations</option>
                 <option value="vlad">SD.Next (vladmandic)</option>
+                <option value="sdnext">SDNext</option>
                 <option value="stability">Stability AI</option>
                 <option value="auto">Stable Diffusion Web UI (AUTOMATIC1111)</option>
                 <option value="sdcpp">stable-diffusion.cpp server</option>
@@ -136,6 +137,16 @@
                 <div class="flex-container flexnowrap">
                     <input id="sd_vlad_url" type="text" class="text_pole" data-i18n="[placeholder]sd_vlad_url" placeholder="Example: {{vlad_url}}" value="{{vlad_url}}" />
                     <div id="sd_vlad_validate" class="menu_button menu_button_icon">
+                        <i class="fa-solid fa-check"></i>
+                        <span data-i18n="Connect">
+                            Connect
+                        </span>
+                    </div>
+            <div data-sd-source="sdnext">
+                <label for="sd_sdnext_url">SDNext API URL</label>
+                <div class="flex-container flexnowrap">
+                    <input id="sd_sdnext_url" type="text" class="text_pole" data-i18n="[placeholder]sd_sdnext_url" placeholder="Example: {{sdnext_url}}" value="{{sdnext_url}}" />
+                    <div id="sd_sdnext_validate" class="menu_button menu_button_icon">
                         <i class="fa-solid fa-check"></i>
                         <span data-i18n="Connect">
                             Connect
