@@ -9,7 +9,8 @@ import urlJoin from 'url-join';
 import _ from 'lodash';
 import mime from 'mime-types';
 
-import { delay, getBasicAuthHeader, isValidUrl, tryParse } from '../util.js';
+import { delay, getBasicAuthHeader, getConfigValue, isValidUrl, tryParse } from '../util.js';
+import { buildTxt2ImgPayload, normalizeSdModels, resolveSdNextEndpoint } from '../media/sdnext-source-core.js';
 import { readSecret, SECRET_KEYS } from './secrets.js';
 import { getFileNameValidationFunction } from '../middleware/validateFileName.js';
 import { AIMLAPI_HEADERS } from '../constants.js';
@@ -2196,6 +2197,72 @@ workersai.post('/generate', async (request, response) => {
     }
 });
 
+
+const sdnext = express.Router();
+
+// SDNext (RFST-026): first-class named source speaking /sdapi/v1.
+// The endpoint comes from the request (browser settings) or, when
+// absent, from config.yaml `imageGeneration.sdnext.url` via the
+// sdnext-source core - never from a hardcoded address.
+function sdnextBaseUrl(request) {
+    let configUrl = '';
+    if (!request.body?.url) {
+        try {
+            configUrl = getConfigValue('imageGeneration.sdnext.url', '') || '';
+        } catch {
+            configUrl = '';
+        }
+    }
+    const resolved = resolveSdNextEndpoint({ explicit: request.body?.url || '', env: process.env, config: { imageGeneration: { sdnext: { url: configUrl } } } });
+    return resolved.url;
+}
+
+sdnext.post('/ping', async (request, response) => {
+    try {
+        const url = new URL(sdnextBaseUrl(request));
+        url.pathname = '/sdapi/v1/sd-models';
+        const result = await fetch(url, { headers: { 'Authorization': getBasicAuthHeader(request.body.auth) } });
+        if (!result.ok) throw new Error('SDNext returned an error.');
+        return response.sendStatus(200);
+    } catch (error) { console.error(error); return response.sendStatus(500); }
+});
+
+sdnext.post('/models', async (request, response) => {
+    try {
+        const url = new URL(sdnextBaseUrl(request));
+        url.pathname = '/sdapi/v1/sd-models';
+        const result = await fetch(url, { headers: { 'Authorization': getBasicAuthHeader(request.body.auth) } });
+        if (!result.ok) throw new Error('SDNext returned an error.');
+        const data = await result.json();
+        return response.send(normalizeSdModels(data));
+    } catch (error) { console.error(error); return response.sendStatus(500); }
+});
+
+sdnext.post('/samplers', async (request, response) => {
+    try {
+        const url = new URL(sdnextBaseUrl(request));
+        url.pathname = '/sdapi/v1/samplers';
+        const result = await fetch(url, { headers: { 'Authorization': getBasicAuthHeader(request.body.auth) } });
+        if (!result.ok) throw new Error('SDNext returned an error.');
+        const data = await result.json();
+        return response.send(data.map(x => x.name));
+    } catch (error) { console.error(error); return response.sendStatus(500); }
+});
+
+sdnext.post('/generate', async (request, response) => {
+    try {
+        const url = new URL(sdnextBaseUrl(request));
+        url.pathname = '/sdapi/v1/txt2img';
+        const payload = buildTxt2ImgPayload(request.body);
+        console.debug('SDNext request:', payload);
+        const result = await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json', 'Authorization': getBasicAuthHeader(request.body.auth) } });
+        if (!result.ok) { const text = await result.text(); throw new Error('SDNext returned an error.', { cause: text }); }
+        const data = await result.json();
+        return response.send(data);
+    } catch (error) { console.error(error); return response.sendStatus(500); }
+});
+
+router.use('/sdnext', sdnext);
 router.use('/comfy', comfy);
 router.use('/comfyrunpod', comfyRunPod);
 router.use('/together', together);
