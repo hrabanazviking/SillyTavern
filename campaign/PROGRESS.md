@@ -1,3 +1,4 @@
+- Keeper tick 2026-12-16 11:41 EST (sillytavern-forge-keeper): verified 25/25 packages banked + RFST-026 DONE; origin/yrsa/our-sillytavern d0ad03709c6828ee8061c2e9271e01ff9a1c129f == ls-remote before bookkeeping; local HEAD == origin, 0/0 divergence after fetch. No builder running. Gates A/B/D/E/F GATED on F15 (F15 not online) -- gated legs skipped, not blockers. Gate C PASSED. No banking this tick. README untouched. No Docker. Law 15 noted (execution-risk flag on own repo noted and continued; this entry completed by Yrsa's hand).
 # Progress ledger — RuneForgeAI SillyTavern campaign
 
 House-only file (never donated). Kept current by every builder and
