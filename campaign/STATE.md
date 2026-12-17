@@ -83,3 +83,12 @@ House-only file: never donated (see the charter's rule).
   tests passed (live-proof files excluded — they need live
   services). Standing daily watch: cron
   `sillytavern-upstream-sync` (created 2026-11-21).
+- **Upstream sync 2026-12-17:** merged upstream/release @
+  210c84f12 into `yrsa/our-sillytavern` — merge commit
+  9279c5ab6. Drift before: 1 behind / 4008 ahead. Clean merge,
+  no conflicts; no README.md touched, package.json unchanged
+  (no version change). Brought in: one new GitHub workflow
+  `.github/workflows/sync-openrouter-providers.yml` to sync
+  OpenRouter providers (#6332). Verified: full unit suite
+  40 suites / 945 tests passed (live-proof files excluded),
+  including second-brain-gateway.
