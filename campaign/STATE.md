@@ -92,3 +92,11 @@ House-only file: never donated (see the charter's rule).
   OpenRouter providers (#6332). Verified: full unit suite
   40 suites / 945 tests passed (live-proof files excluded),
   including second-brain-gateway.
+- **Upstream sync 2026-12-19:** merged upstream/release @
+  72aa6b3e6 into `yrsa/our-sillytavern` — merge commit
+  eed9a8a9e. Drift before: 1 behind / 4296 ahead. Clean merge,
+  no conflicts; no README.md touched, package.json unchanged
+  (SillyTavern 1.19.1, no version change). Brought in: Docker
+  image base update to node:lts-alpine3.24 (#6167) — Dockerfile
+  only. Verified: full unit suite 40 suites / 945 tests passed
+  (live-proof files excluded), including second-brain-gateway.
