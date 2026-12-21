@@ -43,6 +43,8 @@ jest.unstable_mockModule('../src/endpoints/secrets.js', () => ({
     readSecret: jest.fn(),
     SECRET_KEYS: {},
 }));
+// Upstream 1.20.x: src/endpoints/stable-diffusion.js imports src/nanogpt-host.js, which calls getConfigValue at module load and process.exit(1)s with no config path set in tests. Mock it exactly as upstream's own tests/stable-diffusion.test.js does. Any suite importing the real stable-diffusion router MUST carry both this mock and the secrets.js mock. See campaign/STATE.md upstream-sync notes.
+jest.unstable_mockModule('../src/nanogpt-host.js', () => ({ NANOGPT_HOST: 'https://nano-gpt.com' }));
 
 const COMFY_URL = process.env.RFST_LIVE_COMFY_URL;
 const COMFY_MODEL = process.env.RFST_LIVE_COMFY_MODEL || 'v1-5-pruned-emaonly.safetensors';

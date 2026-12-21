@@ -100,3 +100,32 @@ House-only file: never donated (see the charter's rule).
   image base update to node:lts-alpine3.24 (#6167) — Dockerfile
   only. Verified: full unit suite 40 suites / 945 tests passed
   (live-proof files excluded), including second-brain-gateway.
+- **Upstream sync 2026-12-21 (fixer run, Volmarr's order):** merged
+  upstream/release @ 591f1ebe6 (SillyTavern 1.20.1) into
+  `yrsa/our-sillytavern` — merge commit 030a0d0dd, from starting
+  head 19f31cbbb. One conflict, in
+  `src/endpoints/stable-diffusion.js`, resolved by union: fork
+  SDNext router (RFST-026, `router.use('/sdnext', sdnext)`) +
+  upstream MiniMax router (`router.use('/minimax', minimax)`),
+  merged util import line (getConfigValue +
+  mergeObjectWithYaml). **TEST RULE — nanogpt-host:** upstream
+  1.20.x added `src/nanogpt-host.js`, which calls
+  `getConfigValue` at module load and `process.exit(1)`s when no
+  config path is set, killing any Jest worker that imports the
+  real `src/endpoints/stable-diffusion.js` unmocked. Every suite
+  importing that router MUST mock it exactly as upstream's own
+  `tests/stable-diffusion.test.js` does, alongside the existing
+  secrets.js mock:
+  `jest.unstable_mockModule('../src/nanogpt-host.js', () => ({ NANOGPT_HOST: 'https://nano-gpt.com' }));`
+  Jest ESM `unstable_mockModule` is per-test-file, so there is no
+  shared setup-file road; the mock is carried per-suite (added
+  2026-12-21 to sdnext-source, comfyui-remote-endpoint, and the
+  two live-proof suites). Note the mock cannot resolve before
+  the module exists, so it must land in the same tree as the
+  sync that brings `src/nanogpt-host.js` in. Verified: full unit
+  suite GREEN — 73/73 run suites passed (4 live-proof skipped),
+  1334 tests passed / 0 failed / 1342 total (run 2;
+  run 1 had a single load-timeout flake in upstream's own new
+  nanogpt-host.test.js, 21/21 alone). 25/25 RFST packages +
+  RFST-026 banked; Gate C (second-brain-gateway) PASSED in the
+  full run.
